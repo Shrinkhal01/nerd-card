@@ -94,6 +94,21 @@ class Screens(unittest.TestCase):
             self.run_nerd(keys=".y.yo")
         browser.assert_called_once_with("https://leetcode.com/problems/longest-substring/")
 
+    def test_the_idea_stays_hidden_until_you_ask(self):
+        (self.home / "problems.md").write_text(
+            "- [x] LC 3: Longest Substring (Medium)\n  Idea: Use a window.\n- [ ] LC 76: Minimum Window (Hard)\n  Idea: Grow and shrink.\n",
+            encoding="utf-8")
+        self.set_settings(explain=0, redo=1, new=1)
+        self.assertNotIn("Use a window", self.run_nerd())
+        self.assertIn("Use a window", self.run_nerd(keys="i"))
+        screen = self.run_nerd(keys="yi")
+        self.assertIn("Grow and shrink", screen)
+        self.assertEqual(list(self.progress()["items"]), ["lc-3"])      # looking at the idea saves nothing
+
+    def test_no_idea_no_key(self):
+        self.set_settings(explain=0, redo=1, new=0)
+        self.assertNotIn("[i]", self.run_nerd())
+
     def test_skip_saves_nothing(self):
         self.run_nerd(keys=".y.ys")
         self.assertNotIn("lc-3", self.progress()["items"])

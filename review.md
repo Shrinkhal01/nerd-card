@@ -42,8 +42,21 @@ Repo Radar, Contest Clock, Phase Board and Usage Pulse: the old and the new card
 | Titles were grey on four cards and white on one | One colour for all titles | Put things that must match side by side in one picture |
 | Grey text on a grey badge was too weak (3.94, the limit is 4.5) | A lighter grey | Calculate the contrast, do not trust the eye |
 
+## Blind 75 (26 December 2026)
+
+68 tests pass. The card was clicked by a script again: 17 checks pass. All 6 free links were opened.
+
+53 of the 75 ideas were programmed exactly as written and compared with a slow, certain solution: 69,200 random cases, 0 differences. 14 ideas were broken on purpose, and the test noticed all 14. The other 22 are simple standard ideas and were only read again.
+
+| Found | Fixed by | New rule |
+|---|---|---|
+| 3 pushes were rejected, because GitHub had commits that the Mac did not have | `git pull --rebase` first | Compare with GitHub before changing files, not only with the Mac |
+| The check of the ideas was so fast that it looked wrong | Broken ideas on purpose | A test must be able to fail. Prove it once |
+| "Starts before the last one ends" was wrong for intervals that only touch | "Before or at the last end" | Look at the border: equal, empty, one element |
+| An open idea cut off the question, and nothing showed it | The fade appears | Open everything at the same time and look |
+
 ## Known limits
 
-- 1 redo a day shows 22 or 23 of the 63 old problems until 6 Feb. For more, set `redo_per_day` to 2 (about 45).
+- 1 redo a day shows 22 or 23 of the 26 solved Blind 75 problems until 6 Feb. With `redo_per_day` 2 you see all 26 by about 19 Jan.
 - If you forget a quarter of the questions, you have seen about 55 of 67 by 6 Feb, not all.
 - The card was not tested inside Übersicht itself. That is the first check on the Mac.

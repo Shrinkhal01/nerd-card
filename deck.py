@@ -51,7 +51,8 @@ def read_question_file(path):
         new_question = re.match(r"\[([^\]\s]+)\] (.+)", line)
         if new_question:
             if not re.fullmatch(r"[\w-]+-\d+", new_question.group(1)):
-                raise DeckError(f"{path.name}, line {number}: only a question starts with [ ], and its id looks like [java-01]")
+                place = f"{path.name}, line {number}"
+                raise DeckError(f"{place}: only a question starts with [ ], and its id looks like [java-01]")
             items.append({
                 "id": new_question.group(1),
                 "topic": topic,
@@ -73,7 +74,12 @@ def read_question_file(path):
 
 
 def read_problems(path):
-    """Read the LeetCode list. A ticked box [x] means that you solved it before."""
+    """Read the LeetCode list. A ticked box [x] means that you solved it before.
+
+    Two lines may follow a problem:
+      Idea: how to solve it, in one sentence
+      Link: https://...   (a free page, if LeetCode wants money for this problem)
+    """
     problems = []
     topic = ""
     lines = path.read_text(encoding="utf-8").splitlines()
@@ -93,9 +99,26 @@ def read_problems(path):
                 "level": level,
                 "solved": box == "x",
                 "link": leetcode_link(title),
+                "idea": "",
             })
+        elif line.startswith("  "):
+            read_extra_line(line.strip(), problems, f"{path.name}, line {number}")
     check_ids(problems)
     return problems
+
+
+def read_extra_line(line, problems, place):
+    """Put an Idea or a Link into the problem above it."""
+    if not problems:
+        raise DeckError(f"{place}: there is no problem above this line")
+    idea = re.fullmatch(r"Idea: (.+)", line)
+    link = re.fullmatch(r"Link: (https://[\w./-]+)", line)
+    if idea:
+        problems[-1]["idea"] = idea.group(1)
+    elif link:
+        problems[-1]["link"] = link.group(1)
+    else:
+        raise DeckError(f"{place}: write  Idea: some text  or  Link: https://...")
 
 
 def find_old_code(folder, problem_number):

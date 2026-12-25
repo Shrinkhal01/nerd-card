@@ -58,6 +58,7 @@ export const className = `
   .problem { border-top: 1px solid #3A3A3A; padding: 8px 14px 10px; }
   .link { margin-top: 2px; color: #D58AE8; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .link:hover { text-decoration: underline; }
+  .idea { margin-top: 4px; color: #C5C5C5; font-size: 12px; }
 
   .buttons { display: flex; gap: 8px; padding: 0 14px 10px; }
   .problem .buttons { padding: 6px 0 0; }
@@ -85,14 +86,16 @@ export const className = `
 // ---------- what the card remembers ----------
 // output:  the text that card.py printed
 // open:    the id of the question whose answer you see
+// idea:    the id of the problem whose idea you see
 // saving:  true while a click is being saved
 
-export const initialState = { output: "", open: null, saving: false };
+export const initialState = { output: "", open: null, idea: null, saving: false };
 
 export const updateState = (event, previous) => {
   if (event.type === "SHOW_ANSWER") return { ...previous, open: event.id };
+  if (event.type === "SHOW_IDEA") return { ...previous, idea: event.id };
   if (event.type === "SAVING") return { ...previous, saving: true };
-  if (event.type === "SAVED") return { output: event.output, open: null, saving: false };
+  if (event.type === "SAVED") return { output: event.output, open: null, idea: null, saving: false };
   if (event.type === "NOT_SAVED") return { ...previous, output: JSON.stringify({ error: event.text }), saving: false };
   if (event.error) return { ...previous, output: JSON.stringify({ error: String(event.error) }) };
   return { ...previous, output: event.output };   // the command ran again
@@ -241,9 +244,10 @@ function Top({ big, done, label }) {
   );
 }
 
-function Question({ question, isOpen }) {
+// A new key makes a new list: it starts at the top, and checks again if it needs the fade
+function Question({ question, isOpen, openIdea }) {
   return (
-    <div className="list" key={question.id + isOpen} ref={updateFade} onScroll={(e) => updateFade(e.currentTarget)}>
+    <div className="list" key={question.id + isOpen + openIdea} ref={updateFade} onScroll={(e) => updateFade(e.currentTarget)}>
       <div className="kind"><b>EXPLAIN</b> {question.topic}</div>
       <div className="question">{question.question}</div>
       {isOpen && (
@@ -269,14 +273,19 @@ function Topics({ topics }) {
   );
 }
 
-function Problem({ kind, problem, children }) {
+// The idea button is the last one: when it disappears, no other button moves under the mouse
+function Problem({ kind, problem, ideaIsOpen, showIdea, children }) {
   return (
     <div className="problem">
       <div className="kind"><b>{kind}</b> {problem.topic}, {problem.level}</div>
       <div className="link" onClick={() => openProblem(problem)} title="Open in the browser">
         LC {problem.number}: {problem.title}
       </div>
-      <div className="buttons">{children}</div>
+      {ideaIsOpen && <div className="idea">{problem.idea}</div>}
+      <div className="buttons">
+        {children}
+        {problem.idea && !ideaIsOpen && <div className="button" onClick={showIdea}>Idea</div>}
+      </div>
     </div>
   );
 }
@@ -307,6 +316,8 @@ export const render = (state, dispatch) => {
   const days = streak === 1 ? "1 day in a row" : streak + " days in a row";
   const save = (item, key) => () => answer(item.id, key, state, dispatch);
 
+  const showIdea = (problem) => () => dispatch({ type: "SHOW_IDEA", id: problem.id });
+
   let hint = "More questions: type nerd more in the terminal.";
   if (question) hint = isOpen ? "Did you say the same?" : "Say your answer aloud first.";
 
@@ -314,7 +325,7 @@ export const render = (state, dispatch) => {
     <div data-nerd-root ref={placeAtSavedSpot}>
       <Top big={done ? "✓" : data.left} done={done} label={(done ? "done for today, " : "left today, ") + days} />
 
-      {question && <Question question={question} isOpen={isOpen} />}
+      {question && <Question question={question} isOpen={isOpen} openIdea={state.idea} />}
       {question && !isOpen && (
         <div className="buttons">
           <div className="button main" onClick={() => dispatch({ type: "SHOW_ANSWER", id: question.id })}>Show answer</div>
@@ -330,13 +341,13 @@ export const render = (state, dispatch) => {
 
       {/* While you read an answer, the problems step aside to give it room */}
       {redo && !isOpen && (
-        <Problem kind="REDO" problem={redo}>
+        <Problem kind="REDO" problem={redo} ideaIsOpen={state.idea === redo.id} showIdea={showIdea(redo)}>
           <div className="button" onClick={save(redo, "y")}>Got it</div>
           <div className="button" onClick={save(redo, "n")}>Forgot</div>
         </Problem>
       )}
       {newProblem && !isOpen && (
-        <Problem kind="NEW" problem={newProblem}>
+        <Problem kind="NEW" problem={newProblem} ideaIsOpen={state.idea === newProblem.id} showIdea={showIdea(newProblem)}>
           <div className="button" onClick={save(newProblem, "y")}>Solved</div>
         </Problem>
       )}

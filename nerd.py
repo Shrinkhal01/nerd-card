@@ -160,11 +160,16 @@ class Session:
         headline("REDO from a blank page", problem["topic"])
         say(f"LC {problem['number']}: {problem['title']} ({problem['level']})")
         print()
-        choices = {"o": "open it", "c": "show my old code", "y": "got it", "n": "forgot", "s": "skip", "q": "stop"}
+        choices = {"o": "open it", "i": "idea", "c": "my old code",
+                   "y": "got it", "n": "forgot", "s": "skip", "q": "stop"}
+        if not problem["idea"]:
+            del choices["i"]
         while True:
             key = ask(choices)
             if key == "o":
                 webbrowser.open(problem["link"])
+            elif key == "i":
+                say(problem["idea"], "purple")
             elif key == "c":
                 self.show_old_code(problem)
             elif key == "s":
@@ -188,10 +193,15 @@ class Session:
         headline("NEW problem", problem["topic"])
         say(f"LC {problem['number']}: {problem['title']} ({problem['level']})")
         print()
+        choices = {"o": "open it", "i": "idea", "y": "solved", "n": "not yet", "q": "stop"}
+        if not problem["idea"]:
+            del choices["i"]
         while True:
-            key = ask({"o": "open it", "y": "solved", "n": "not yet", "q": "stop"})
+            key = ask(choices)
             if key == "o":
                 webbrowser.open(problem["link"])
+            elif key == "i":
+                say(problem["idea"], "purple")
             elif key == "y":
                 self.save(problem, True)
                 return

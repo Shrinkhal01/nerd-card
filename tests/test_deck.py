@@ -207,6 +207,35 @@ class Progress(unittest.TestCase):
         self.assertEqual(deck.done_today(items, progress, TODAY + timedelta(days=1)), [])
 
 
+class Ideas(unittest.TestCase):
+    """The lines below a problem: the key idea, and a free page if LeetCode wants money."""
+
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "problems.md")
+            path.write_text(text, encoding="utf-8")
+            return deck.read_problems(path)
+
+    def test_idea_and_link(self):
+        first, second = self.read(
+            "- [ ] LC 1: Two Sum (Easy)\n  Idea: Use a hash map.\n"
+            "- [ ] LC 261: Graph Valid Tree (Medium)\n  Idea: Count edges.\n  Link: https://neetcode.io/problems/valid-tree\n")
+        self.assertEqual(first["idea"], "Use a hash map.")
+        self.assertEqual(first["link"], "https://leetcode.com/problems/two-sum/")
+        self.assertEqual(second["idea"], "Count edges.")
+        self.assertEqual(second["link"], "https://neetcode.io/problems/valid-tree")
+
+    def test_a_problem_without_an_idea_is_fine(self):
+        self.assertEqual(self.read("- [ ] LC 1: Two Sum (Easy)\n")[0]["idea"], "")
+
+    def test_mistakes_are_loud(self):
+        good = "- [ ] LC 1: Two Sum (Easy)\n"
+        for text in ("  Idea: before any problem\n", good + "  Ide: typo\n", good + "  Link: leetcode.com\n",
+                     good + '  Link: https://x.com/"; rm -rf ~\n'):
+            with self.subTest(text), self.assertRaisesRegex(deck.DeckError, "line"):
+                self.read(text)
+
+
 class PlanOfTheDay(unittest.TestCase):
     """plan() must give the same day, also when you stop in the middle and start again."""
 
@@ -289,8 +318,16 @@ class RealFiles(unittest.TestCase):
 
     def test_problems(self):
         problems = deck.read_problems(REPO / "problems.md")
-        self.assertEqual(len(problems), len({problem["id"] for problem in problems}))
-        self.assertGreater(len(problems), 100)
+        self.assertEqual(len(problems), 75)
+        for problem in problems:
+            self.assertTrue(problem["idea"], problem["title"])
+
+    def test_more_problems(self):
+        """The second list is not used by nerd, but its lines must fit into problems.md."""
+        numbers = {problem["number"] for problem in deck.read_problems(REPO / "problems.md")}
+        more = {problem["number"] for problem in deck.read_problems(REPO / "more-problems.md")}
+        self.assertGreater(len(more), 50)
+        self.assertEqual(numbers & more, set())
 
     def test_settings(self):
         settings = json.loads((REPO / "settings.json").read_text(encoding="utf-8"))

@@ -38,7 +38,7 @@ A post box with five slots: 1, 3, 7, 21 and 60 days. "Got it" moves the letter o
 
 - The program believes you. If you press `y` too early, the question goes away for too long.
 - The answers are short. They are good for remembering, not for learning a topic for the first time.
-- "Show my old code" finds files by their number. LC 26, 81 and 232 have no number in the file name, so they are not found.
+- "Show my old code" finds files by their number. LC 26, 81 and 232 (in `more-problems.md`) have no number in the file name.
 - LeetCode links are made from the title. If LeetCode renames a problem, the link breaks.
 - `progress.json` and `questions/my-projects.txt` are private, so GitHub has no copy of them.
 
