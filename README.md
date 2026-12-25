@@ -1,8 +1,8 @@
 # NERD
 
-Ten minutes of interview practice a day, in your terminal. Works offline, without an account and without AI.
+Ten minutes of interview practice a day, on your Mac desktop or in the terminal. Works offline, without an account and without AI.
 
-![One question in the terminal](assets/nerd.png)
+![The desktop card: the question, the answer, and the end of the day](assets/card.png)
 
 - **N**ew: solve one new LeetCode problem
 - **E**xplain: say the answer to a question aloud, then compare
@@ -19,7 +19,18 @@ cd nerd-card
 bash install.sh
 ```
 
-## Use
+**The desktop card** (macOS) also needs [Übersicht](https://tracesof.net/uebersicht/):
+
+```bash
+brew install --cask ubersicht font-ubuntu font-ubuntu-mono
+bash install-card.sh
+```
+
+Say the answer aloud, click **Show answer**, then **Got it** or **Forgot**. Click the problem to open it on LeetCode. Drag the top to move the card.
+
+## Use the terminal
+
+![One question in the terminal](assets/nerd.png)
 
 | Command | What it does |
 |---|---|
