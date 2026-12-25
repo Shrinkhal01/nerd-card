@@ -2,6 +2,7 @@
 import io
 import json
 import tempfile
+import threading
 import unittest
 from contextlib import redirect_stdout
 from datetime import date
@@ -156,6 +157,40 @@ class Screens(unittest.TestCase):
                 self.assertIn("damaged", screen)
                 self.assertEqual(self.exit_code, 1)
                 self.assertEqual((self.home / "progress.json").read_text(encoding="utf-8"), text)
+
+    def test_two_windows_at_once_lose_nothing(self):
+        with redirect_stdout(io.StringIO()):
+            first = nerd.Session(self.home, TODAY)
+            second = nerd.Session(self.home, TODAY)
+            second.save(second.questions[0], True)
+            first.save(first.questions[1], True)
+        self.assertEqual(sorted(self.progress()["items"]), ["java-01", "java-02"])
+
+    def test_many_programs_at_the_same_moment(self):
+        path = self.home / "progress.json"
+
+        def answer_five(worker):
+            for number in range(5):
+                deck.answer(path, f"t{worker}-{number}", True, TODAY)
+
+        workers = [threading.Thread(target=answer_five, args=(worker,)) for worker in range(8)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
+        self.assertEqual(len(self.progress()["items"]), 40)
+
+    def test_the_same_answer_in_two_windows_counts_once(self):
+        with redirect_stdout(io.StringIO()):
+            first = nerd.Session(self.home, TODAY)
+            second = nerd.Session(self.home, TODAY)
+            second.save(second.questions[0], True)
+            first.save(first.questions[0], True)
+        self.assertEqual(self.progress()["items"]["java-01"]["times"], 1)
+
+    def test_a_very_narrow_window(self):
+        with patch.dict("os.environ", {"COLUMNS": "3"}):
+            self.assertIn("NERD", self.run_nerd("today"))
 
     def test_a_missing_file_gives_a_clear_message(self):
         (self.home / "problems.md").unlink()

@@ -46,8 +46,10 @@ def paint(text, colour):
 def say(text, colour=None):
     """Print a text. Long lines are broken so that they fit into the window."""
     width = min(shutil.get_terminal_size().columns, 90) - 4
+    width = max(width, 20)
     for line in text.splitlines():
-        pieces = textwrap.wrap(line, width, break_on_hyphens=False) or [""]
+        indent = " " * (len(line) - len(line.lstrip()))
+        pieces = textwrap.wrap(line, width, break_on_hyphens=False, subsequent_indent=indent) or [""]
         for piece in pieces:
             if colour:
                 piece = paint(piece, colour)
@@ -90,44 +92,57 @@ class Session:
         self.progress = deck.load_progress(self.progress_file)
 
     def old_problems(self):
-        """Problems that you solved before, or since you use nerd."""
-        return [p for p in self.problems if p["solved"] or p["id"] in self.progress["items"]]
+        """Problems that you solved before today: ticked in the list, or solved since you use nerd."""
+        solved_today = self.solved_today()
+        old = []
+        for problem in self.problems:
+            if problem in solved_today:
+                continue
+            if problem["solved"] or problem["id"] in self.progress["items"]:
+                old.append(problem)
+        return old
 
     def new_problems(self):
         return [p for p in self.problems if not p["solved"] and p["id"] not in self.progress["items"]]
 
-    def problems_done_today(self):
-        """Return two numbers: (redone today, solved for the first time today)."""
-        redone = 0
-        first_time = 0
-        for problem in self.problems:
-            if deck.done_today([problem], self.progress, self.today) == 0:
-                continue
-            if not problem["solved"] and self.progress["items"][problem["id"]]["times"] == 1:
-                first_time += 1
-            else:
-                redone += 1
-        return redone, first_time
+    def solved_today(self):
+        """New problems that you solved today for the first time."""
+        first_time = deck.first_time_today(self.problems, self.progress, self.today)
+        return [problem for problem in first_time if not problem["solved"]]
 
     def plan(self):
         """What is left for today: (questions, redo, new)."""
-        redone, first_time = self.problems_done_today()
-        questions_left = self.settings["explain_per_day"] - deck.done_today(self.questions, self.progress, self.today)
-        redo_left = self.settings["redo_per_day"] - redone
-        new_left = self.settings["new_per_day"] - first_time
+        new_left = self.settings["new_per_day"] - len(self.solved_today())
         return (
-            deck.choose(self.questions, self.progress, self.today, questions_left),
-            deck.choose(self.old_problems(), self.progress, self.today, redo_left),
+            deck.plan(self.questions, self.progress, self.today, self.settings["explain_per_day"]),
+            deck.plan(self.old_problems(), self.progress, self.today, self.settings["redo_per_day"]),
             deck.choose(self.new_problems(), self.progress, self.today, new_left),
         )
 
-    def save(self, item, got_it):
-        """Save after every single answer, so that nothing is lost when you stop."""
-        next_day = deck.mark(self.progress, item["id"], got_it, self.today)
-        deck.save_progress(self.progress_file, self.progress)
+    def answer(self, item_id, got_it):
+        """Save one answer at once, so that nothing is lost when you stop. Returns a message."""
+        self.progress, next_day = deck.answer(self.progress_file, item_id, got_it, self.today)
+        if next_day is None:
+            return "You already answered this one today."
         days = (next_day - self.today).days
         when = "tomorrow" if days == 1 else f"in {days} days"
-        say(f"Back {when}, {nice_date(next_day)}.", "green" if got_it else "yellow")
+        return f"Back {when}, {nice_date(next_day)}."
+
+    def topics(self):
+        """For each topic: how many questions you have seen."""
+        groups = {}
+        for question in self.questions:
+            groups.setdefault(question["topic"], []).append(question)
+        groups["LeetCode, solved before"] = self.old_problems()
+
+        result = []
+        for name, items in groups.items():
+            seen = [item for item in items if item["id"] in self.progress["items"]]
+            result.append({"name": name, "seen": len(seen), "all": len(items)})
+        return result
+
+    def save(self, item, got_it):
+        say(self.answer(item["id"], got_it), "green" if got_it else "yellow")
 
     # E
     def explain(self, question, number, total):
@@ -229,18 +244,12 @@ def show_today(session):
 
 def show_stats(session):
     headline("NERD", f"days in a row: {deck.streak(session.progress, session.today)}")
-    records = session.progress["items"]
-    topics = {}
-    for question in session.questions:
-        topics.setdefault(question["topic"], []).append(question)
-    topics["LeetCode, solved before"] = session.old_problems()
-
-    for topic, items in topics.items():
-        seen = [item for item in items if item["id"] in records]
-        filled = round(10 * len(seen) / len(items)) if items else 0
+    for topic in session.topics():
+        filled = round(10 * topic["seen"] / topic["all"]) if topic["all"] else 0
         bar = paint("#" * filled, "orange") + paint("." * (10 - filled), "grey")
-        print(f"  {topic:<26}{bar}  {len(seen)} of {len(items)}")
+        print(f"  {topic['name']:<26}{bar}  {topic['seen']} of {topic['all']}")
 
+    records = session.progress["items"]
     everything = session.questions + session.problems
     forgotten = [item for item in everything if records.get(item["id"], {}).get("forgot")]
     forgotten.sort(key=lambda item: records[item["id"]]["forgot"], reverse=True)

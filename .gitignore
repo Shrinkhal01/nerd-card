@@ -1,5 +1,6 @@
 # Private: these two stay on your computer
 progress.json
+progress.lock
 questions/my-projects.txt
 
 __pycache__/

@@ -10,7 +10,7 @@ Flow: question files -> `deck.py` picks today's items (because old dates come fi
 ## Decisions
 | Used | Why | Rejected alternative | Number that justified it |
 |---|---|---|---|
-| 5 questions a day | All 67 are seen before 6 Feb | 1 or 3 a day | Simulated: 1 a day shows about 13, 3 a day 50, 5 a day all 67 |
+| 5 questions a day | Most of the 67 are seen before 6 Feb | 1 or 3 a day | Simulated: if you forget nothing you see all 67 in 38 days, if you forget a quarter about 55 |
 | Steps 1, 3, 7, 21, 60 days | Each success makes the gap 2 to 3 times longer | The same gap for everything | 5 fixed numbers, no formula to explain |
 | Text files | You can edit them in any editor, and they work without AI | A database | 67 questions are only a few pages of text |
 | Only the Python standard library | Nothing to install, nothing that breaks later | A terminal library | 0 packages |

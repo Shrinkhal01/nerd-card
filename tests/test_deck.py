@@ -1,5 +1,7 @@
 """Tests for deck.py. Run them with:  python3 -m unittest"""
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -161,11 +163,11 @@ class Choosing(unittest.TestCase):
         chosen = deck.choose(items, progress, TODAY + timedelta(days=1), 3)
         self.assertEqual([item["id"] for item in chosen], ["q0", "q1", "q5"])
 
-    def test_one_a_day_shows_the_due_one(self):
+    def test_no_place_for_something_new(self):
         items = make_items("AA")
         progress = deck.empty_progress()
         deck.mark(progress, "q0", False, TODAY)
-        chosen = deck.choose(items, progress, TODAY + timedelta(days=1), 1)
+        chosen = deck.choose(items, progress, TODAY + timedelta(days=1), 1, places_for_new=0)
         self.assertEqual([item["id"] for item in chosen], ["q0"])
 
     def test_zero_a_day_gives_nothing(self):
@@ -201,8 +203,81 @@ class Progress(unittest.TestCase):
         items = make_items("AB")
         progress = deck.empty_progress()
         deck.mark(progress, "q0", True, TODAY)
-        self.assertEqual(deck.done_today(items, progress, TODAY), 1)
-        self.assertEqual(deck.done_today(items, progress, TODAY + timedelta(days=1)), 0)
+        self.assertEqual(len(deck.done_today(items, progress, TODAY)), 1)
+        self.assertEqual(deck.done_today(items, progress, TODAY + timedelta(days=1)), [])
+
+
+class PlanOfTheDay(unittest.TestCase):
+    """plan() must give the same day, also when you stop in the middle and start again."""
+
+    def setUp(self):
+        self.items = [{"id": f"a-{number:02}", "topic": "A"} for number in range(1, 64)]
+        self.progress = deck.empty_progress()
+        self.monday = date(2026, 12, 28)
+
+    def test_something_new_every_day_even_when_you_answer_one_by_one(self):
+        yesterday = self.monday - timedelta(days=1)
+        for item in self.items[:10]:
+            deck.mark(self.progress, item["id"], False, yesterday)   # all ten are due today
+        answered = []
+        while True:
+            left = deck.plan(self.items, self.progress, self.monday, 5)
+            if not left:
+                break
+            answered.append(left[0]["id"])
+            deck.mark(self.progress, left[0]["id"], True, self.monday)
+        self.assertEqual(len(answered), 5)
+        self.assertEqual(len([one for one in answered if one > "a-10"]), 1)
+
+    def test_with_one_place_old_and_new_take_turns(self):
+        seen = set()
+        day = self.monday
+        for _ in range(42):
+            for item in deck.plan(self.items, self.progress, day, 1):
+                deck.mark(self.progress, item["id"], True, day)
+                seen.add(item["id"])
+            day += timedelta(days=1)
+        self.assertGreater(len(seen), 20)
+
+    def test_nothing_is_left_when_the_day_is_done(self):
+        for item in deck.plan(self.items, self.progress, self.monday, 5):
+            deck.mark(self.progress, item["id"], True, self.monday)
+        self.assertEqual(deck.plan(self.items, self.progress, self.monday, 5), [])
+
+
+class SmallThings(unittest.TestCase):
+    def test_link_of_a_title_with_an_apostrophe(self):
+        self.assertEqual(deck.leetcode_link("Pascal's Triangle"), "https://leetcode.com/problems/pascals-triangle/")
+
+    def test_a_line_that_only_looks_like_a_question_is_an_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "java.txt")
+            path.write_text("# Java\n[java-01] First?\nSteps:\n[x] one\nmore text\n", encoding="utf-8")
+            with self.assertRaisesRegex(deck.DeckError, "line 4"):
+                deck.read_question_file(path)
+
+
+class Install(unittest.TestCase):
+    """install.sh runs in an empty pretend home folder."""
+
+    def install(self, home):
+        return subprocess.run(["bash", str(REPO / "install.sh")], env={**os.environ, "HOME": home},
+                              capture_output=True, text=True)
+
+    def test_it_creates_the_command(self):
+        with tempfile.TemporaryDirectory() as home:
+            self.assertEqual(self.install(home).returncode, 0)
+            self.assertEqual(Path(home, ".local/bin/nerd").resolve(), REPO / "nerd.py")
+            self.assertEqual(self.install(home).returncode, 0)     # a second time is fine
+
+    def test_it_never_replaces_another_program(self):
+        with tempfile.TemporaryDirectory() as home:
+            other = Path(home, ".local/bin/nerd")
+            other.parent.mkdir(parents=True)
+            other.write_text("important", encoding="utf-8")
+            result = self.install(home)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(other.read_text(encoding="utf-8"), "important")
 
 
 class RealFiles(unittest.TestCase):

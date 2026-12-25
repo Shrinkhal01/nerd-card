@@ -2,6 +2,7 @@
 
 There are no screens in this file, so it is easy to test. The screens are in nerd.py.
 """
+import fcntl
 import json
 import os
 import re
@@ -47,8 +48,10 @@ def read_question_file(path):
     items = []
     lines = path.read_text(encoding="utf-8").splitlines()
     for number, line in enumerate(lines, start=1):
-        new_question = re.match(r"\[([\w-]+)\] (.+)", line)
+        new_question = re.match(r"\[([^\]\s]+)\] (.+)", line)
         if new_question:
+            if not re.fullmatch(r"[\w-]+-\d+", new_question.group(1)):
+                raise DeckError(f"{path.name}, line {number}: only a question starts with [ ], and its id looks like [java-01]")
             items.append({
                 "id": new_question.group(1),
                 "topic": topic,
@@ -124,7 +127,7 @@ def read_settings(path):
 
 def leetcode_link(title):
     """Two Sum II - Input Array Is Sorted  ->  .../two-sum-ii-input-array-is-sorted/"""
-    words = re.findall(r"[a-z0-9]+", title.lower())
+    words = re.findall(r"[a-z0-9]+", title.lower().replace("'", ""))
     return "https://leetcode.com/problems/" + "-".join(words) + "/"
 
 
@@ -181,13 +184,35 @@ def mark(progress, item_id, got_it, today):
     return next_day
 
 
+def answer(path, item_id, got_it, today):
+    """Save one answer. Returns (progress, next_day). next_day is None if you already answered it today.
+
+    The terminal and the desktop card can both be open. The lock lets only one of them
+    write at a time, and reading the file again keeps what the other one saved.
+    """
+    with open(path.with_suffix(".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        progress = load_progress(path)
+        if done_today([{"id": item_id}], progress, today):
+            return progress, None
+        next_day = mark(progress, item_id, got_it, today)
+        save_progress(path, progress)
+        return progress, next_day
+
+
 def done_today(items, progress, today):
-    count = 0
+    """The items that you did today."""
+    done = []
     for item in items:
         record = progress["items"].get(item["id"])
         if record and record["last"] == today.isoformat():
-            count += 1
-    return count
+            done.append(item)
+    return done
+
+
+def first_time_today(items, progress, today):
+    """The items that you did today for the first time ever."""
+    return [item for item in done_today(items, progress, today) if progress["items"][item["id"]]["times"] == 1]
 
 
 def streak(progress, today):
@@ -235,19 +260,28 @@ def new_items(items, progress):
     return ordered
 
 
-def choose(items, progress, today, how_many):
-    """Pick the items for today: first what is due, then something new.
+def choose(items, progress, today, how_many, places_for_new=1):
+    """Pick items: first what is due, then something new.
 
-    With two or more places, one place always stays free for something new.
-    Otherwise a full pile of old questions would stop you from ever seeing the rest.
+    Some places stay free for something new. Otherwise a full pile of
+    old questions would stop you from ever seeing the rest.
     """
-    if how_many <= 0:
-        return []
     due = due_items(items, progress, today)
     new = new_items(items, progress)
     places_for_due = how_many
-    if new and how_many > 1:
-        places_for_due = how_many - 1
-    chosen = due[:places_for_due]
-    chosen += new[:how_many - len(chosen)]
+    if new:
+        places_for_due = how_many - places_for_new
+    chosen = due[:max(places_for_due, 0)]
+    chosen += new[:max(how_many - len(chosen), 0)]
     return chosen
+
+
+def plan(items, progress, today, per_day):
+    """What is still open today. It also works when you stop in the middle and come back."""
+    places_for_new = 1
+    if per_day == 1 and today.toordinal() % 2 == 1:
+        places_for_new = 0  # only one place: old and new take turns, day by day
+    if first_time_today(items, progress, today):
+        places_for_new = 0  # today's new one is already done
+    places_left = per_day - len(done_today(items, progress, today))
+    return choose(items, progress, today, places_left, places_for_new)

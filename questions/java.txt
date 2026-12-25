@@ -37,7 +37,7 @@ Example: print(int) and print(String) are overloaded. Dog.speak() overrides Anim
 
 [java-07] What are checked and unchecked exceptions?
 Checked: the compiler forces you to catch them or to declare them with throws. Example: IOException, a file may be missing.
-Unchecked: subclasses of RuntimeException, no force. Example: NullPointerException, usually a bug in your code.
+Unchecked: RuntimeException and all its subclasses, and also Error. No force. Example: NullPointerException, usually a bug in your code.
 Say it like this: checked is bad luck from outside, unchecked is my own mistake.
 
 [java-08] What do final, finally and finalize mean?
