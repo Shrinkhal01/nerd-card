@@ -1,0 +1,51 @@
+# Java
+
+[java-01] What is the difference between == and equals()?
+== asks: is it the same object? equals() asks: is the content the same?
+For int and other primitives, == simply compares the values.
+Example: new String("hi") == new String("hi") is false, but equals() gives true.
+Picture: two keys with the same shape. They open the same door (equals), but they are two keys (==).
+
+[java-02] If you write your own equals(), why must you write hashCode() too?
+A HashMap first uses hashCode() to find the bucket, and only then equals() inside that bucket.
+Two equal keys with different hash codes can land in different buckets, so the map does not find your value.
+Rule: equal objects must have the same hash code.
+Picture: a letter. hashCode is the street, equals is the name on the door.
+
+[java-03] How does a HashMap work inside, and how fast is it?
+It is an array of buckets. The hash of the key picks the bucket.
+Keys that fall into the same bucket form a list. Since Java 8 a long list (about 8 keys) turns into a tree, once the table has 64 buckets.
+get and put: O(1) on average, about O(log n) in a bucket that became a tree.
+It starts with 16 buckets and doubles when it is 75% full.
+
+[java-04] ArrayList or LinkedList: which one do you take, and why?
+Usually ArrayList, because its elements lie side by side in memory.
+get(i): ArrayList O(1), LinkedList O(n), because it has to walk there.
+Adding at the end is fast in both. Inserting in the middle is O(n) in both: one shifts, the other walks.
+Picture: numbered seats in a cinema, or a treasure hunt where each note leads to the next one.
+
+[java-05] Abstract class or interface?
+A class can extend only one class, but it can implement many interfaces.
+An abstract class can have normal fields and a constructor. Fields of an interface are always constants.
+Since Java 8 an interface may also have methods with a body (default methods).
+Use an abstract class for "is a kind of" with shared data, and an interface for "can do".
+
+[java-06] What is the difference between overloading and overriding?
+Overloading: same method name, different parameters. The compiler chooses, before the program runs.
+Overriding: a subclass replaces a method of its parent, with the same parameters. Java chooses while it runs, by the real type of the object.
+Example: print(int) and print(String) are overloaded. Dog.speak() overrides Animal.speak().
+
+[java-07] What are checked and unchecked exceptions?
+Checked: the compiler forces you to catch them or to declare them with throws. Example: IOException, a file may be missing.
+Unchecked: subclasses of RuntimeException, no force. Example: NullPointerException, usually a bug in your code.
+Say it like this: checked is bad luck from outside, unchecked is my own mistake.
+
+[java-08] What do final, finally and finalize mean?
+final: cannot change. A final variable gets one value, a final method cannot be overridden, a final class cannot be extended.
+finally: the block after try and catch. It runs whether there was an error or not, so you close things there.
+finalize: an old method that the garbage collector may call. It is deprecated since Java 9, do not use it.
+
+[java-09] Why is it slow to build a long text with + in a loop?
+A String can never change, so every + makes a new String and copies all the old letters.
+Example: adding 1,000 letters one by one copies about 500,000 letters. That is O(n^2).
+StringBuilder has room to grow and only adds the new letter, so the whole loop is O(n).

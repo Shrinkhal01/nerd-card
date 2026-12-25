@@ -1,0 +1,48 @@
+# Operating systems
+
+[os-01] What is the difference between a process and a thread?
+A process is a running program with its own memory. Threads live inside a process and share its memory.
+Each thread has its own stack and registers, but heap and global data are shared.
+Threads are cheaper to create and to switch, but one can damage the data of another.
+Picture: a process is a house. Threads are the people in it, who share one kitchen.
+
+[os-02] What four conditions must all be true for a deadlock?
+Mutual exclusion: only one can hold the resource.
+Hold and wait: holding one thing while waiting for another.
+No preemption: nobody can take it away by force.
+Circular wait: A waits for B, and B waits for A.
+Break one of them and there is no deadlock. Example: everyone takes the locks in the same order.
+Remember: My Hungry Neighbour Cooks (Mutual, Hold, No preemption, Circular).
+
+[os-03] What is paging? Translate the address 8200 with 4 KB pages.
+Memory is cut into blocks of one size: pages in the program, frames in RAM. The page table says which page is in which frame.
+4 KB is 4096 bytes. 8200 / 4096 = page 2, and 8 bytes are left. So: page 2, offset 8.
+If the page table puts page 2 in frame 5, the real address is 5 x 4096 + 8 = 20488.
+It avoids external fragmentation, but the last page may be partly empty (internal fragmentation).
+
+[os-04] What happens on a page fault?
+The program touches a page that is not in RAM.
+The hardware stops it and calls the operating system. The OS finds a free frame, or throws a page out, loads the page from disk and updates the page table.
+Then the same instruction runs again.
+Many faults in a row is thrashing: the computer moves pages all the time and does almost no work.
+
+[os-05] What is the difference between a mutex and a semaphore?
+A mutex is a lock for one. The thread that locks it must unlock it.
+A semaphore is a counter. With 3, three threads may enter, and any thread may signal it.
+Picture: a mutex is the single key of a bathroom. A semaphore is the display "3 free places" at a car park.
+
+[os-06] Two threads both run count++ 1,000,000 times. Why can the result be less than 2,000,000?
+count++ is three steps: read, add one, write back.
+Both read 5, both write 6, and one addition is lost. This is a race condition.
+Tested in Java: it went wrong in 4 of 50 runs, once with only 1,004,930.
+Fix: put it in a critical section with a lock, or use an atomic counter (AtomicInteger in Java).
+
+[os-07] What is a context switch, and why is it not free?
+The CPU stops one process and continues another. The OS saves the registers and the program counter, and loads those of the other one.
+During this time no useful work is done. The caches also hold the wrong data afterwards, so the start is slow.
+Switching threads of one process is cheaper, because the memory map stays the same.
+
+[os-08] In round robin, what happens if the time slice is too small or too big?
+Too small: most of the time is lost in context switches.
+Too big: every process finishes in its first turn, so it becomes first come, first served.
+Example: slice 4 ms and switch 1 ms, so 1 of every 5 ms is lost, 20%. With a slice of 99 ms it is only 1%.

@@ -1,0 +1,53 @@
+# ML and vision
+
+[ml-01] There are 100 real cars. Your model draws 80 boxes and 60 are right. Precision, recall and F1?
+Precision: how many of my boxes are right? 60 / 80 = 75%.
+Recall: how many real cars did I find? 60 / 100 = 60%.
+F1 = 2 x 0.75 x 0.60 / (0.75 + 0.60) = 0.67.
+Picture: a fishing net. Precision: how much of the catch is fish. Recall: how many fish of the lake you caught.
+
+[ml-02] What is overfitting, how do you see it, and what do you do?
+The model learns the training examples by heart and not the idea behind them.
+You see it when the training loss still falls, but the validation loss rises.
+Help: more data, augmentation, a smaller model, weight decay, dropout, or stopping earlier.
+Picture: a student who learned the old papers by heart and fails on a new question.
+
+[ml-03] Two boxes of 10 x 10 pixels, one moved 5 pixels to the right. What is the IoU?
+Overlap: 5 x 10 = 50. Union: 100 + 100 - 50 = 150.
+IoU = 50 / 150 = 0.33.
+So a box that is off by half its width already fails the usual limit of 0.5.
+
+[ml-04] How does non-maximum suppression work, and when does it hurt?
+Sort the boxes by score. Keep the best one. Remove all boxes of the same class that overlap it too much, for example IoU above 0.5. Repeat.
+It hurts in a crowd: two real people close together have a high overlap, so one is deleted.
+
+[ml-05] What do AP50 and mAP mean?
+AP: the area under the precision-recall curve of one class. mAP: the mean over all classes.
+AP50 counts a box as right from an IoU of 0.50.
+The COCO number is the mean over the limits 0.50, 0.55 up to 0.95, so it also rewards exact boxes.
+
+[ml-06] A 3x3 convolution goes from 3 to 64 channels. How many parameters? And 224 pixels with stride 2 and padding 1: what comes out?
+Parameters: (3 x 3 x 3 + 1) x 64 = 1,792. The +1 is the bias. The size of the image does not matter.
+Size: (224 + 2 x 1 - 3) / 2 + 1, rounded down = 112.
+
+[ml-07] Why do the shortcuts in ResNet help?
+A block learns only the difference: output = F(x) + x.
+If a layer is not needed, F can become 0 and x simply passes through.
+The gradient also has a direct way back, so very deep networks can be trained.
+Picture: a lift next to the stairs.
+
+[ml-08] 990 patients are healthy and 10 are ill. Your model says "healthy" for everyone. How good is it?
+Accuracy is 99%, but it finds 0 of the 10 ill people. Recall is 0.
+With rare classes, look at recall, precision and the precision-recall curve, not at accuracy.
+Help: class weights, more examples of the rare class, focal loss, or another decision limit.
+
+[ml-09] What does INT8 quantization do, and what does it cost?
+It stores numbers with 8 bits and not 32. real value = scale x (integer - zero point).
+Example: 25 million weights shrink from 100 MB to 25 MB. It is often faster on small devices.
+Price: a little accuracy. Measure it again afterwards, above all for small objects.
+If it loses too much, train with quantization in the loop (quantization-aware training).
+
+[ml-10] What is data leakage? Give an example with medical images.
+Information from the test data gets into training, so the result looks better than it is.
+Example: slices of the same patient are in training and in test. The model knows the patient, not the illness.
+Fix: split by patient. Also compute the mean and the scaling only on the training data.

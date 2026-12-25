@@ -1,0 +1,48 @@
+# Databases
+
+[db-01] What does ACID mean? Use a bank transfer of 500 rupees.
+Atomicity: take 500 from A and give 500 to B, both or nothing.
+Consistency: the rules hold before and after, for example no balance below zero.
+Isolation: two transfers at the same time do not disturb each other.
+Durability: once it says "done", a power cut cannot undo it.
+
+[db-02] Why does an index make a query fast, and why not index every column?
+Without an index the database reads every row. With a B+ tree it walks down a few levels.
+Example: 1,000,000 rows and about 100 children in each node means 3 levels, because 100^3 is 1,000,000.
+Price: more disk space, and every insert, update and delete must also change the index.
+Picture: the index at the end of a book. Helpful for a few words, useless for every word.
+
+[db-03] Explain 1NF, 2NF and 3NF in one sentence each.
+1NF: one value in each cell, no lists.
+2NF: 1NF, and every other column depends on the whole key, not on a part of it.
+3NF: 2NF, and no other column depends on a column that is not a key.
+Remember: the key, the whole key, and nothing but the key.
+Why: each fact is stored once, so you cannot change it in one place and forget another.
+
+[db-04] INNER JOIN or LEFT JOIN: what is the difference?
+INNER JOIN keeps only rows that match in both tables.
+LEFT JOIN keeps every row of the left table and writes NULL where the right table has no match.
+Example: 10 students, 7 have marks (one row each). INNER gives 7 rows, LEFT gives 10 rows with 3 NULLs.
+To find students without marks: LEFT JOIN, then WHERE marks.id IS NULL.
+
+[db-05] Primary key, unique key and foreign key: what does each one do?
+Primary key: names each row. One per table, never NULL.
+Unique key: also no duplicates, but a table can have several, and NULL is usually allowed.
+Foreign key: points to a key in another table, so you cannot add marks for a student who does not exist.
+
+[db-06] What is the difference between WHERE and HAVING?
+WHERE filters single rows, before grouping. HAVING filters groups, after grouping.
+So a condition on COUNT(*) or AVG(marks) belongs in HAVING.
+Example: SELECT city, COUNT(*) FROM students WHERE year = 1 GROUP BY city HAVING COUNT(*) > 5;
+
+[db-07] What are a dirty read, a non-repeatable read and a phantom read?
+Dirty read: you read data that another transaction has not committed yet.
+Non-repeatable read: you read the same row twice and the value has changed.
+Phantom read: you run the same query twice and new rows appear.
+Levels in the SQL standard: read committed stops the first, repeatable read also the second, serializable all three.
+
+[db-08] DELETE, TRUNCATE and DROP: what is the difference?
+DELETE removes rows, all or only those in a WHERE.
+TRUNCATE empties the whole table quickly. The table itself stays.
+DROP removes the table with its structure.
+DELETE can be rolled back inside a transaction. For the other two it depends on the database: PostgreSQL can, MySQL cannot.

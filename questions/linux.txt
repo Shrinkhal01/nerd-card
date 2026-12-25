@@ -1,0 +1,56 @@
+# Linux
+
+[linux-01] What does chmod 754 file do?
+Read is 4, write is 2, run is 1. Add them for owner, group and others.
+7 = 4+2+1: the owner can do everything. 5 = 4+1: the group can read and run. 4: others can only read.
+ls -l shows it as rwxr-xr--.
+
+[linux-02] Port 8080 is already in use. How do you find the program?
+ss -tulpn | grep 8080 shows the program and its process id. Use sudo to see programs of other users.
+On a Mac: lsof -i :8080
+Letters: t = TCP, u = UDP, l = listening, p = process, n = numbers and not names.
+
+[linux-03] The disk is full. What do you check, step by step?
+df -h : which partition is full.
+du -sh /var/* | sort -h : which folder is big. Go deeper from there.
+df -i : perhaps there are no free inodes, because of millions of tiny files.
+lsof +L1 : deleted files that a program still holds open. The space comes back when that program is restarted.
+
+[linux-04] What is the difference between a hard link and a symbolic link?
+A hard link is a second name for the same data (same inode). Delete one name and the data stays.
+A symbolic link is a small file that contains a path. If the target goes away, the link is broken.
+Hard links cannot cross to another filesystem and normally cannot point to a folder.
+ln a b makes a hard link, ln -s a b makes a symbolic one.
+
+[linux-05] A service does not start. What do you do?
+systemctl status nginx : the state and the last few log lines.
+journalctl -u nginx -b : all its messages since the last boot.
+Fix the reason, then systemctl restart nginx.
+start means now. enable means at every boot. enable --now does both.
+
+[linux-06] What is the difference between kill and kill -9?
+kill sends SIGTERM (15): "please stop". The program can save its data and close files.
+kill -9 sends SIGKILL: the kernel ends it at once, and the program cannot catch it.
+Always try the normal one first, because -9 can leave half-written files behind.
+
+[linux-07] Show the 5 IP addresses that appear most often in access.log.
+awk '{print $1}' access.log | sort | uniq -c | sort -nr | head -5
+Take the first column, sort it, count equal neighbours, sort by number with the largest first, keep 5.
+uniq only counts lines that stand next to each other. That is why the first sort is needed.
+
+[linux-08] On Red Hat the file permissions look right, but the web server still gets "permission denied". What could it be?
+SELinux. Check with getenforce, and look at the label of the file with ls -Z.
+ausearch -m avc -ts recent shows what was blocked.
+A moved file keeps its old label. restorecon -Rv /var/www/html gives it the right one.
+Do not simply switch SELinux off. Say this in the interview.
+
+[linux-09] What does a load average of 4.0 mean?
+On average 4 tasks were running or waiting. Linux also counts tasks that are stuck waiting for the disk.
+With 4 cores that is about full. With 1 core, three are waiting. With 16 cores it is quiet.
+The three numbers in uptime are for 1, 5 and 15 minutes. If the first is the highest, the load is rising.
+
+[linux-10] A logical volume is full. How do you make it 5 GB bigger?
+vgs : is there free space in the volume group?
+lvextend -r -L +5G /dev/vg0/data : grows the volume, and -r also grows the filesystem on it.
+No free space: add a disk with pvcreate and vgextend first.
+Order to remember: disk, PV, VG, LV, filesystem.

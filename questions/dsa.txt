@@ -1,0 +1,44 @@
+# DSA
+
+[dsa-01] How do you recognise a sliding window problem?
+Look for: longest, shortest or maximum, plus "substring" or "subarray" (side by side), plus a rule it must follow.
+The right pointer grows the window. When the rule breaks, the left pointer shrinks it.
+Every element enters once and leaves at most once, so it is O(n) and not O(n^2).
+Example: LC 3, longest substring without repeating characters.
+
+[dsa-02] Why is binary search O(log n), and when are you allowed to use it?
+Every look throws away half of what is left.
+1,000,000 sorted numbers need at most 20 looks, because 2^20 is 1,048,576.
+You need something ordered: a sorted array, or an answer where "too small" changes to "big enough" once (LC 875, Koko).
+
+[dsa-03] BFS or DFS: what is the difference?
+BFS uses a queue and goes level by level. DFS uses a stack or recursion and goes deep first.
+Shortest path when every edge costs the same: BFS, because it reaches near nodes first.
+All paths, cycles or topological order: DFS fits well. Both visit everything in O(V + E).
+Picture: BFS is a ripple in water. DFS is one person walking a maze and turning back at dead ends.
+
+[dsa-04] When does quicksort become slow, and what does merge sort do better?
+Quicksort is O(n log n) on average, but O(n^2) if the pivot is always the smallest or the largest.
+Example: an already sorted array with the first element as pivot. A random pivot makes this very unlikely.
+Merge sort is always O(n log n) and keeps equal elements in order (stable), but an array needs O(n) extra memory.
+
+[dsa-05] How do you see that a problem needs dynamic programming?
+Two signs. Overlap: the same small question comes again and again. Building: the best big answer is made of best small answers.
+Example: fib(40) with plain recursion makes 331,160,281 calls. With a memory it computes each of 41 values once.
+Steps: say the state in one sentence, write the rule, set the base case, choose the order.
+
+[dsa-06] You need the 10 largest of 1,000,000 numbers. What do you do?
+Keep a min-heap with only 10 numbers. The smallest of the ten sits on top.
+If a new number is bigger than the top, remove the top and add the new one.
+Cost: O(n log k) with k = 10, and only 10 numbers in memory. Sorting everything would be O(n log n).
+Picture: a VIP room with 10 chairs. A stronger guest replaces the weakest one inside.
+
+[dsa-07] How does a hash map make Two Sum fast?
+For each number, look up "target minus this number" among the numbers you have already seen.
+For 10,000 numbers: checking all pairs is 49,995,000 pairs, the hash map needs 10,000 look-ups.
+O(n^2) becomes O(n) time. The price is O(n) memory. Say this trade aloud: memory for time.
+
+[dsa-08] Fast and slow pointer: why must they meet if a linked list has a cycle?
+Slow moves 1 step, fast moves 2. Once both are inside the cycle, the gap gets smaller by 1 in every move.
+A gap that shrinks by 1 cannot jump over 0, so they meet. If there is no cycle, fast reaches the end.
+O(n) time and O(1) memory. A HashSet also works, but it needs O(n) memory.

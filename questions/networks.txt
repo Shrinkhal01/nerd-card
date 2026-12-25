@@ -1,0 +1,49 @@
+# Computer networks
+
+[net-01] What happens when you type a web address and press Enter?
+DNS: find the IP address for the name.
+TCP: open a connection with the three-way handshake.
+TLS: check the certificate and agree on a secret key (for https).
+HTTP: send the request, get the answer, usually HTML.
+Render: the browser draws the page and asks for images, CSS and scripts.
+Remember: Do Try The Hot Roti (DNS, TCP, TLS, HTTP, Render). HTTP/3 uses QUIC in place of TCP.
+
+[net-02] TCP or UDP: what is the difference, and who uses which?
+TCP: connection, order, and lost data is sent again. For web pages, mail and files.
+UDP: just send, no promise. Less waiting. For DNS, live video, calls and games.
+Header: TCP at least 20 bytes, UDP only 8 bytes.
+Picture: TCP is a registered letter. UDP is shouting across the street.
+
+[net-03] Why does TCP need three messages to open a connection?
+SYN: "I want to talk, my numbers start at x."
+SYN-ACK: "I heard you, and my numbers start at y."
+ACK: "I heard you too."
+With only two messages the server would not know that its own start number arrived.
+
+[net-04] What is the difference between flow control and congestion control?
+Flow control protects the receiver. It tells the sender how much room its buffer has (receive window).
+Congestion control protects the network. The sender slows down when packets get lost (congestion window).
+The sender uses the smaller of the two windows.
+Picture: a small glass (receiver) and a narrow pipe (network).
+
+[net-05] Stop-and-wait: a frame takes 1 ms to send and the round trip is 40 ms. How well is the line used?
+In 1 + 40 = 41 ms you send for only 1 ms. 1 / 41 = 0.0244, so 2.4%.
+A sliding window sends more frames while it waits. With a window of 10 it is 10 / 41 = 24.4%.
+For 100% you need a window of 41 frames.
+
+[net-06] How many computers fit in 192.168.1.0/26, and where does the next network start?
+/26 means 26 bits for the network, so 32 - 26 = 6 bits for computers. 2^6 = 64 addresses.
+Two are special: .0 is the network and .63 is the broadcast. So 62 computers, .1 to .62.
+The next network starts at 192.168.1.64.
+
+[net-07] How does HTTPS keep your data secret?
+The server shows a certificate, signed by an authority that your browser trusts. So you know who it is.
+Both sides then agree on a secret key with public key methods.
+After that everything uses this shared key with a fast symmetric cipher such as AES.
+Why two kinds: public key methods are safe for the start, but slow for lots of data.
+
+[net-08] What is the difference between a switch and a router?
+A switch connects devices inside one network and looks at MAC addresses (layer 2).
+A router connects different networks and looks at IP addresses (layer 3).
+ARP links the two: it finds the MAC address for an IP address in your own network.
+Picture: a switch is the postman inside one building. A router sends letters between cities.

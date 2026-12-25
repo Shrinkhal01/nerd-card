@@ -1,0 +1,8 @@
+# Private: these two stay on your computer
+progress.json
+questions/my-projects.txt
+
+__pycache__/
+*.pyc
+*.new
+.DS_Store
