@@ -33,6 +33,15 @@ Round 3 was not needed: the same attacks found nothing new.
 | The problems below left too little room for the answer | They step aside while you read | Look at the longest text, not the shortest |
 | At the smallest size the question disappeared | A larger smallest size | Look at the smallest size too |
 
+## Phase 3, one look for all cards (25 December 2026)
+
+Repo Radar, Contest Clock, Phase Board and Usage Pulse: the old and the new card got the same data. Text and clicks are identical, 16 checks pass.
+
+| Found | Fixed by | New rule |
+|---|---|---|
+| Titles were grey on four cards and white on one | One colour for all titles | Put things that must match side by side in one picture |
+| Grey text on a grey badge was too weak (3.94, the limit is 4.5) | A lighter grey | Calculate the contrast, do not trust the eye |
+
 ## Known limits
 
 - 1 redo a day shows 22 or 23 of the 63 old problems until 6 Feb. For more, set `redo_per_day` to 2 (about 45).
