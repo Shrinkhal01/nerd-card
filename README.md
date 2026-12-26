@@ -1,5 +1,9 @@
 # NERD
 
+**N**ew · **E**xplain · **R**edo · **D**ate
+
+Here, a nerd is not a type of person. It is four small steps that anyone can do in ten minutes a day.
+
 Ten minutes of interview practice a day, on your Mac desktop or in the terminal. Works offline, without an account and without AI.
 
 ![The desktop card: the question, the answer, and the end of the day](assets/card.png)
